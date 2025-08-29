@@ -1,0 +1,219 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Pronouns Quiz for Kids</title>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/babel-standalone@7.22.5/babel.min.js"></script>
+  <link href="https://unpkg.com/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Comic Neue', cursive;
+      background: linear-gradient(to bottom right, #87CEEB, #FFB6C1);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+    .card {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+    }
+    .button {
+      background: #FF7F50;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: transform 0.2s;
+    }
+    .button:hover {
+      transform: scale(1.05);
+    }
+    .input {
+      padding: 0.5rem;
+      border: 2px solid #87CEEB;
+      border-radius: 0.5rem;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      font-size: 1.2rem;
+      font-family: 'Comic Neue', cursive;
+      width: 100px;
+      text-align: center;
+    }
+    .input:focus {
+      border-color: #FF7F50;
+      outline: none;
+      box-shadow: 0 0 8px rgba(255, 127, 80, 0.5);
+    }
+    .feedback {
+      font-size: 1.5rem;
+      margin: 1rem 0;
+    }
+    .correct { color: #28A745; }
+    .incorrect { color: #DC3545; }
+    p { display: inline; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const questions = [
+      { question: "The cat is on the mat. <p>Fluffy &rarr; ____</p> likes to sleep there.", answer: "it" },
+      { question: "Mom gave the toy to <p>her son &rarr; ____</p>.", answer: "him" },
+      { question: "This book is <p>Anna’s &rarr; ____</p>. She got it from the shop.", answer: "hers" },
+      { question: "<p>The children &rarr; ____</p> ran to the park with friends.", answer: "they" },
+      { question: "The ball is red. <p>The ball &rarr; ____</p> is fun to kick.", answer: "it" },
+      { question: "Dad fixed the bike for <p>his kids &rarr; ____</p>.", answer: "them" },
+      { question: "The dog wags <p>the dog’s &rarr; ____</p> tail when happy.", answer: "its" },
+      { question: "That hat is <p>Tim’s &rarr; ____</p>. You can keep it.", answer: "yours" },
+      { question: "<p>My friends and I &rarr; ____</p> saw a bird in the tree.", answer: "we" },
+      { question: "The kids play games. Give the ball to <p>the players &rarr; ____</p>.", answer: "them" },
+      { question: "This pen is <p>Sara’s &rarr; ____</p>. Do not take it.", answer: "hers" },
+      { question: "The bird flies high. <p>The bird &rarr; ____</p> has big wings.", answer: "it" },
+      { question: "Grandma baked cookies for <p>her granddaughter &rarr; ____</p>.", answer: "her" },
+      { question: "<p>Our family &rarr; ____</p> house is big and blue.", answer: "our" },
+      { question: "The toy car is fast. <p>The car’s &rarr; ____</p> wheels spin quick.", answer: "its" },
+      { question: "<p>My sister and I &rarr; ____</p> like to eat apples.", answer: "we" },
+      { question: "The gift is from <p>my &rarr; ____</p> sister.", answer: "my" },
+      { question: "Put the book on <p>the shelf’s &rarr; ____</p> shelf.", answer: "its" },
+      { question: "<p>Myself &rarr; ____</p> am a good friend.", answer: "i" },
+      { question: "Is this bag <p>Mike’s &rarr; ____</p>?", answer: "yours" }
+    ];
+
+    function QuizApp() {
+      const [currentQuestion, setCurrentQuestion] = React.useState(0);
+      const [userAnswer, setUserAnswer] = React.useState("");
+      const [feedback, setFeedback] = React.useState("");
+      const [score, setScore] = React.useState(0);
+      const [quizFinished, setQuizFinished] = React.useState(false);
+
+      const handleSubmit = () => {
+        const correctAnswer = questions[currentQuestion].answer.toLowerCase();
+        const userInput = userAnswer.trim().toLowerCase();
+        if (userInput === correctAnswer) {
+          setFeedback("😊 Correct!");
+          setScore(score + 1);
+        } else {
+          setFeedback(`❌ Incorrect! The answer is "${correctAnswer}".`);
+        }
+      };
+
+      const handleNext = () => {
+        if (currentQuestion < questions.length - 1) {
+          setCurrentQuestion(currentQuestion + 1);
+          setUserAnswer("");
+          setFeedback("");
+        } else {
+          setQuizFinished(true);
+        }
+      };
+
+      const handleRestart = () => {
+        setCurrentQuestion(0);
+        setUserAnswer("");
+        setFeedback("");
+        setScore(0);
+        setQuizFinished(false);
+      };
+
+      return (
+        <div className="card">
+          <h1 className="text-2xl font-bold mb-4">Pronouns Quiz 🚀</h1>
+          {!quizFinished ? (
+            <>
+              <p
+                className="text-lg mb-4"
+                dangerouslySetInnerHTML={{ __html: questions[currentQuestion].question }}
+              ></p>
+              <input
+                type="text"
+                value={userAnswer}
+                onChange={(e) => setUserAnswer(e.target.value)}
+                className="input"
+                placeholder="Type pronoun"
+              />
+              <div className="feedback">
+                <span className={feedback.includes("Correct") ? "correct" : "incorrect"}>
+                  {feedback}
+                </span>
+              </div>
+              <button
+                onClick={feedback ? handleNext : handleSubmit}
+                className="button"
+              >
+                {feedback ? "Next ➡️" : "Check ✅"}
+              </button>
+            </>
+          ) : (
+            <>
+              <h2 className="text-xl mb-4">Quiz Finished! 🎉</h2>
+              <p className="text-lg mb-4">
+                Your score: {score} out of {questions.length}
+              </p>
+              <button onClick={handleRestart} className="button">
+                Restart 🔄
+              </button>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<QuizApp />);
+  </script>
+</body>
+</html>
